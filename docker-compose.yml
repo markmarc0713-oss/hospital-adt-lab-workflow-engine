@@ -1,0 +1,43 @@
+services:
+  hospital-mysql:
+    image: mysql:8.0
+    container_name: hospital_interface_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: HospitalRootPass2026!
+      MYSQL_DATABASE: hospital_integration
+      MYSQL_USER: mirth_svc
+      MYSQL_PASSWORD: MirthSvcPass2026!
+    ports:
+      - "3309:3306"
+    volumes:
+      - ./sql/init_hospital_db.sql:/docker-entrypoint-initdb.d/init_hospital_db.sql
+      - mysql_hospital_data:/var/lib/mysql
+    networks:
+      - hospital_net
+
+  hospital-mirth:
+    image: nextgenhealthcare/connect:4.5.2
+    container_name: hospital_mirth_engine
+    restart: unless-stopped
+    depends_on:
+      - hospital-mysql
+    ports:
+      - "8085:8080"
+      - "8445:8443"
+      - "6671:6671"
+      - "6672:6672"
+    environment:
+      DATABASE: mysql
+      DATABASE_URL: jdbc:mysql://hospital-mysql:3306/hospital_integration
+      DATABASE_USERNAME: mirth_svc
+      DATABASE_PASSWORD: MirthSvcPass2026!
+    networks:
+      - hospital_net
+
+volumes:
+  mysql_hospital_data:
+
+networks:
+  hospital_net:
+    driver: bridge
